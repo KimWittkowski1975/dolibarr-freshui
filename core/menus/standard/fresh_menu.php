@@ -48,6 +48,8 @@ class MenuManager
 	public $menu_array_after;
 	/** @var array<int, array<string, mixed>> */
 	public $tabMenu;
+	/** @var array<string,array{c:string,m:string}> colour marks of the current user (see freshuiMenuMarks) */
+	private $marks = array();
 
 	/**
 	 * Constructor
@@ -280,9 +282,37 @@ class MenuManager
 		print '<span class="fas fa-search"></span><span class="fresh-cmdk-label">'.$langs->trans('FreshuiCmdkLabel').'</span><kbd>Ctrl K</kbd></button>';
 		print '<span class="fresh-topbar-spacer"></span>';
 		if (!empty($user->id)) {
+			$this->printMarkButton($prefs);
 			$this->printAppearanceMenu($prefs, $back);
 		}
 		print '</div>';
+	}
+
+	/**
+	 * Pin button in the top bar: marks the menu entry of the current page with a colour.
+	 * Hidden until the sidebar script finds a current menu entry (the sidebar is printed after the top bar).
+	 *
+	 * @param  string $prefs URL of ajax/prefs.php
+	 * @return void
+	 */
+	private function printMarkButton($prefs)
+	{
+		global $langs;
+
+		dol_include_once('/freshui/lib/freshui.lib.php');
+		print '<div class="fresh-mark" hidden data-url="'.dol_escape_htmltag($prefs).'" data-token="'.dol_escape_htmltag(newToken()).'">';
+		print '<button type="button" class="fresh-topbtn fresh-mark-btn" aria-haspopup="true" aria-expanded="false" title="'.dol_escape_htmltag($langs->trans('FreshuiMarkPage')).'">';
+		print '<span class="fas fa-thumbtack"></span></button>';
+		print '<div class="fresh-appear-panel fresh-mark-panel" role="menu" hidden>';
+		print '<div class="fresh-appear-title">'.$langs->trans('FreshuiMarkPage').'</div>';
+		print '<div class="fresh-mark-colors">';
+		foreach (freshuiMarkColors() as $code => $css) {
+			print '<button type="button" role="menuitemradio" aria-checked="false" class="fresh-mark-color" data-color="'.$code.'" style="--fresh-mark:'.$css.'" title="'.dol_escape_htmltag($langs->trans('FreshuiMarkColor_'.$code)).'"><span class="fas fa-check"></span></button>';
+		}
+		print '</div>';
+		print '<label class="fresh-mark-custom"><input type="color" value="#0090ff"><span>'.$langs->trans('FreshuiMarkCustom').'</span><span class="fas fa-check"></span></label>';
+		print '<button type="button" role="menuitem" class="fresh-appear-classic fresh-mark-remove" data-color="none"><span class="fas fa-times"></span>'.$langs->trans('FreshuiMarkRemove').'</button>';
+		print '</div></div>';
 	}
 
 	/**
@@ -351,6 +381,73 @@ class MenuManager
 	}
 
 	/**
+	 * Entity switcher of the module multicompany directly in the sidebar (one select, no dialog).
+	 * Same visibility as multicompany's globe (transverse mode or admin) and the same entity list
+	 * (ActionsMulticompany::select_entities); the switch itself goes through multicompany's own ajax endpoint.
+	 *
+	 * @return void
+	 */
+	private function printEntitySwitch()
+	{
+		global $conf, $langs, $user;
+
+		if (!isModEnabled('multicompany') || getDolGlobalInt('FRESHUI_HIDE_ENTITY_SWITCH')) {
+			return;
+		}
+		if (!getDolGlobalString('MULTICOMPANY_TRANSVERSE_MODE') && empty($user->admin)) {
+			return;
+		}
+		if (!dol_include_once('/multicompany/class/actions_multicompany.class.php') || !class_exists('ActionsMulticompany')) {
+			return;
+		}
+		$mc = new ActionsMulticompany($this->db);
+		$select = $mc->select_entities($conf->entity, 'freshui_entity', '', false, false, false, false, '', 'fresh-entity-select', false, false);
+		if (substr_count($select, '<option') < 2) {
+			return;	// nothing to switch to
+		}
+		$langs->loadLangs(array('freshui@freshui'));
+		print '<div class="fresh-entity" data-switch-url="'.dol_escape_htmltag(dol_buildpath('/multicompany/core/ajax/functions.php', 1)).'" data-token="'.dol_escape_htmltag(currentToken()).'">';
+		print '<label for="freshui_entity" class="fresh-entity-icon" title="'.dol_escape_htmltag($langs->trans('FreshuiEntitySwitch')).'"><span class="fas fa-globe"></span></label>';
+		print $select;
+		print '</div>';
+		// inline on purpose: module js files carry no version in their URL (only ?lang=), so browsers would keep
+		// an old freshui.js for hours after an update and the select would do nothing
+		print '<script nonce="'.getNonce().'">'.<<<'JS'
+(function () {
+	var ent = document.currentScript.previousElementSibling;
+	var sel = ent ? ent.querySelector('select') : null;
+	if (!sel) {
+		return;
+	}
+	sel.addEventListener('change', function () {
+		ent.classList.add('is-busy');
+		var data = new URLSearchParams();
+		data.append('action', 'switchEntity');
+		data.append('id', sel.value);
+		data.append('token', ent.getAttribute('data-token') || '');
+		fetch(ent.getAttribute('data-switch-url'), {method: 'POST', body: data, credentials: 'same-origin'})
+			.then(function (r) { return r.text(); })
+			.then(function (txt) {
+				if (String(txt).trim() !== '1') {
+					throw new Error(txt);
+				}
+				var url = new URL(window.location.href);
+				['action', 'switchentityautoopen', 'valid_change_chart', 'chartofaccounts', 'entitytoclone', 'uploadform', 'token', 'confirm'].forEach(function (k) {
+					url.searchParams.delete(k);
+				});
+				url.hash = '';
+				window.location.href = url.toString();
+			})
+			.catch(function () {
+				window.location.reload();
+			});
+	});
+})();
+JS
+		.'</script>';
+	}
+
+	/**
 	 * Sidebar of the theme fresh: brand, search, all main areas; the active area is unfolded with its left menu.
 	 *
 	 * @param  ?array<string,string> $moredata searchform/bookmarks from main.inc.php
@@ -380,8 +477,17 @@ class MenuManager
 		print '<span class="fresh-brand-name">'.dol_escape_htmltag((string) $mysoc->name).'</span>';
 		print '</a>';
 
+		$this->printEntitySwitch();
+
 		if (is_array($moredata) && !empty($moredata['searchform'])) {
 			print '<div id="blockvmenusearch" class="blockvmenusearch fresh-search">'.$moredata['searchform'].'</div>';
+		}
+
+		// colour marks of the user, grouped by main area for the dots next to the area names
+		$this->marks = freshuiMenuMarks();
+		$areaMarks = array();
+		foreach ($this->marks as $mark) {
+			$areaMarks[$mark['m']][$mark['c']] = true;
 		}
 
 		print '<ul class="fresh-areas">';
@@ -398,7 +504,15 @@ class MenuManager
 			print '<li class="fresh-area'.($isActive ? ' is-active' : '').'" data-mainmenu="'.dol_escape_htmltag((string) $entry['mainmenu']).'">';
 			print '<a class="fresh-area-link" href="'.dol_escape_htmltag($url).'"'.($isActive ? ' aria-current="true"' : '').'>';
 			print '<span class="fresh-area-icon">'.$this->icon((string) $entry['prefix']).'</span>';
-			print '<span class="fresh-area-label">'.dol_escape_htmltag($title).'</span></a>';
+			print '<span class="fresh-area-label">'.dol_escape_htmltag($title).'</span>';
+			if (!$isActive && !empty($areaMarks[$entry['mainmenu']])) {
+				print '<span class="fresh-area-marks">';
+				foreach (array_keys($areaMarks[$entry['mainmenu']]) as $c) {
+					print '<i style="--fresh-mark:'.freshuiMarkCss((string) $c).'"></i>';
+				}
+				print '</span>';
+			}
+			print '</a>';
 			if ($isActive) {
 				$this->printSubmenu((string) $entry['mainmenu']);
 			}
@@ -406,6 +520,139 @@ class MenuManager
 		}
 		print '</ul>';
 		print '</nav>';
+		$this->printMarkAssets();
+	}
+
+	/**
+	 * CSS and script of the colour marks, inline on purpose: the theme CSS is cached for hours and module js carries
+	 * no version in its URL, so a new feature in freshui.js / fresh.css.php would not work right after an update.
+	 *
+	 * @return void
+	 */
+	private function printMarkAssets()
+	{
+		$colors = json_encode(freshuiMarkColors());
+		print '<style nonce="'.getNonce().'">'.<<<'CSS'
+.fresh-mark{position:relative}
+.fresh-mark[hidden]{display:none}
+.fresh-mark.is-marked .fresh-mark-btn{color:var(--fresh-mark)!important}
+.fresh-mark-panel{width:236px}
+.fresh-mark-colors{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:4px 8px 10px}
+.fresh-mark-color{width:28px;height:28px;border-radius:50%;border:2px solid transparent;background:var(--fresh-mark);color:#fff;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.fresh-mark-color .fas{visibility:hidden;font-size:12px}
+.fresh-mark-color[aria-checked="true"]{box-shadow:0 0 0 2px var(--f-surface),0 0 0 4px var(--fresh-mark)}
+.fresh-mark-color[aria-checked="true"] .fas{visibility:visible}
+.fresh-mark-remove{width:100%;border:0;background:none;font:inherit;cursor:pointer;text-align:left}
+.fresh-mark:not(.is-marked) .fresh-mark-remove{display:none}
+.fresh-mark-custom{display:flex;align-items:center;gap:10px;margin:0 0 4px;padding:6px 8px;border-radius:8px;cursor:pointer;color:var(--f-text)}
+.fresh-mark-custom:hover{background:var(--f-hover)}
+.fresh-mark-custom input{width:28px;height:28px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer;flex:0 0 auto}
+.fresh-mark-custom input::-webkit-color-swatch-wrapper{padding:0}
+.fresh-mark-custom input::-webkit-color-swatch{border:0;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+.fresh-mark-custom input::-moz-color-swatch{border:0;border-radius:50%}
+.fresh-mark-custom span:first-of-type{flex:1 1 auto}
+.fresh-mark-custom .fas{visibility:hidden;color:var(--f-accent)}
+.fresh-mark-custom.is-on .fas{visibility:visible}
+.fresh-sub-item.is-marked>a{box-shadow:inset 3px 0 0 var(--fresh-mark);background:color-mix(in srgb,var(--fresh-mark) 16%,transparent)}
+.fresh-sub-item.is-marked.is-current>a{background:color-mix(in srgb,var(--fresh-mark) 28%,transparent)}
+.fresh-area-marks{margin-left:auto;display:inline-flex;gap:3px}
+.fresh-area-marks i{width:7px;height:7px;border-radius:50%;background:var(--fresh-mark)}
+CSS
+			.'</style>';
+		print '<script nonce="'.getNonce().'">var freshuiMarkColors = '.$colors.';'.<<<'JS'
+(function () {
+	var box = document.querySelector('.fresh-mark');
+	var cur = document.querySelector('.fresh-sub-item.is-current[data-mark-key]');
+	if (!box || !cur) {
+		return;
+	}
+	var btn = box.querySelector('.fresh-mark-btn');
+	var panel = box.querySelector('.fresh-mark-panel');
+	var custom = panel.querySelector('.fresh-mark-custom');
+	var picker = custom ? custom.querySelector('input') : null;
+	var cssOf = function (color) {
+		return freshuiMarkColors[color] || (/^#[0-9a-f]{6}$/.test(color) ? color : '');
+	};
+	var apply = function (color) {
+		var css = cssOf(color);
+		cur.classList.toggle('is-marked', !!css);
+		box.classList.toggle('is-marked', !!css);
+		cur.style.setProperty('--fresh-mark', css);
+		box.style.setProperty('--fresh-mark', css);
+		cur.setAttribute('data-mark', css ? color : '');
+		panel.querySelectorAll('.fresh-mark-color').forEach(function (b) {
+			b.setAttribute('aria-checked', b.getAttribute('data-color') === color ? 'true' : 'false');
+		});
+		if (custom) {
+			var own = color.charAt(0) === '#';
+			custom.classList.toggle('is-on', own);
+			if (own) {
+				picker.value = color;
+			}
+		}
+	};
+	var save = function (color) {
+		var data = new URLSearchParams();
+		data.append('action', 'mark');
+		data.append('key', cur.getAttribute('data-mark-key'));
+		data.append('mainmenu', cur.getAttribute('data-mainmenu') || '');
+		data.append('value', color.replace('#', ''));
+		data.append('format', 'json');
+		data.append('token', box.getAttribute('data-token') || '');
+		fetch(box.getAttribute('data-url'), {method: 'POST', body: data, credentials: 'same-origin'}).catch(function () {});
+	};
+	if (picker) {
+		// live preview while choosing, saved when the picker closes
+		picker.addEventListener('input', function () {
+			var css = picker.value.toLowerCase();
+			cur.style.setProperty('--fresh-mark', css);
+			cur.classList.add('is-marked');
+		});
+		picker.addEventListener('change', function () {
+			var color = picker.value.toLowerCase();
+			apply(color);
+			setOpen(false);
+			save(color);
+		});
+	}
+	var setOpen = function (on) {
+		if (!on) {
+			apply(cur.getAttribute('data-mark') || '');	// drop a live preview that was not saved
+		}
+		panel.hidden = !on;
+		btn.setAttribute('aria-expanded', on ? 'true' : 'false');
+	};
+	apply(cur.getAttribute('data-mark') || '');
+	box.hidden = false;
+	btn.addEventListener('click', function (e) {
+		e.stopPropagation();
+		setOpen(panel.hidden);
+	});
+	document.addEventListener('click', function (e) {
+		if (!panel.hidden && !e.target.closest('.fresh-mark')) {
+			setOpen(false);
+		}
+	});
+	document.addEventListener('keydown', function (e) {
+		if (e.key === 'Escape' && !panel.hidden) {
+			setOpen(false);
+			btn.focus();
+		}
+	});
+	panel.querySelectorAll('[data-color]').forEach(function (b) {
+		b.addEventListener('click', function () {
+			var color = b.getAttribute('data-color');
+			if (color !== 'none' && cur.getAttribute('data-mark') === color) {
+				color = 'none';	// second click on the active colour removes the mark
+			}
+			apply(color === 'none' ? '' : color);
+			setOpen(false);
+			save(color);
+		});
+	});
+})();
+JS
+		.'</script>';
 	}
 
 	/**
@@ -464,8 +711,17 @@ class MenuManager
 			$title = dol_string_nohtmltag((string) $item['titre']);
 			$url = $items[$k];
 			$current = ($k === $best);
-			$cls = 'fresh-sub-item level'.$level.($level == 0 ? ' is-group' : '').($current ? ' is-current' : '').(empty($item['enabled']) ? ' is-disabled' : '');
-			print '<li class="'.$cls.'">';
+			$markKey = ($url !== '' && !empty($item['enabled'])) ? freshuiMenuMarkKey($url) : '';
+			$mark = ($markKey !== '' && isset($this->marks[$markKey])) ? $this->marks[$markKey]['c'] : '';
+			$cls = 'fresh-sub-item level'.$level.($level == 0 ? ' is-group' : '').($current ? ' is-current' : '').(empty($item['enabled']) ? ' is-disabled' : '').($mark !== '' ? ' is-marked' : '');
+			print '<li class="'.$cls.'"';
+			if ($markKey !== '') {
+				print ' data-mark-key="'.$markKey.'" data-mainmenu="'.dol_escape_htmltag($mainmenu).'" data-mark="'.$mark.'"';
+			}
+			if ($mark !== '') {
+				print ' style="--fresh-mark:'.freshuiMarkCss($mark).'"';
+			}
+			print '>';
 			if ($url !== '' && !empty($item['enabled'])) {
 				print '<a href="'.dol_escape_htmltag($url).'"'.($item['target'] ? ' target="'.dol_escape_htmltag((string) $item['target']).'"' : '').($current ? ' aria-current="page"' : '').'>'.dol_escape_htmltag($title).'</a>';
 			} else {

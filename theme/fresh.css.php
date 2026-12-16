@@ -500,11 +500,18 @@ header#id-top div.login_block .atoploginusername {
 }
 #id-left div.vmenu, #id-left .fresh-nav {
 	width: auto;
+	float: none;
 	padding: 0;
 	margin: 0;
 	background: transparent;
 	border: 0;
 	box-shadow: none;
+}
+/* eldy floats div.vmenu and adds padding-right:10px !important: the sidebar content then was 20px wider than the
+   sidebar and ran under its scrollbar (entity select, search) */
+#id-left div.vmenu {
+	padding-right: 0 !important;
+	box-sizing: border-box;
 }
 #id-right {
 	display: block;
@@ -543,6 +550,35 @@ header#id-top div.login_block .atoploginusername {
 	overflow: hidden;
 	white-space: nowrap;
 	text-overflow: ellipsis;
+}
+/* entity switcher (module multicompany) directly below the brand */
+.fresh-entity {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 12px 14px 0;
+}
+.fresh-entity-icon {
+	color: var(--f-side-muted);
+	cursor: pointer;
+}
+html .fresh-entity select.fresh-entity-select {
+	flex: 1 1 auto;
+	min-width: 0;
+	width: 100%;
+	max-width: 100%;
+	height: 34px;
+	padding: 4px 8px;
+	border: 1px solid var(--f-side-border) !important;
+	border-radius: 8px;
+	background-color: var(--f-side-input) !important;
+	color: var(--f-side-strong) !important;
+	font-weight: 600;
+	cursor: pointer;
+}
+.fresh-entity.is-busy {
+	opacity: .6;
+	pointer-events: none;
 }
 .fresh-search {
 	padding: 12px 14px 4px;

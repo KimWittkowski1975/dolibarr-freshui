@@ -46,7 +46,7 @@ class modFreshui extends DolibarrModules
 		$this->descriptionlong = "Installs the theme \"fresh\" (built on top of the installed eldy theme and driven by design tokens), a sidebar menu manager with Ctrl+K menu search and a modern login page. Logo, accent colour, login image and claim are set on the setup page. Every user can switch back to the classic look from the user menu. No core files are modified: on activation the theme stub is copied to htdocs/theme/fresh and removed again on deactivation.";
 		$this->editor_name = 'Kim Wittkowski';
 		$this->editor_url = 'kim@wittkowski-it.de';
-		$this->version = '0.3.3';
+		$this->version = '0.3.10';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'fa-paint-brush';
 

@@ -76,6 +76,28 @@ if ($action === 'look' && array_key_exists($value, freshuiLooks())) {
 	$result['look'] = $value;
 }
 
+// colour mark of a menu entry: value = colour code, own colour as 6 hex digits (without #) or "none" to remove it
+if ($action === 'mark') {
+	$key = GETPOST('key', 'aZ09');
+	$mainmenu = GETPOST('mainmenu', 'aZ09');
+	if (preg_match('/^[0-9a-fA-F]{6}$/', $value)) {
+		$value = '#'.strtolower($value);
+	}
+	if (preg_match('/^[a-f0-9]{12}$/', $key) && ($value === 'none' || freshuiMarkCss($value) !== '')) {
+		$marks = freshuiMenuMarks();
+		unset($marks[$key]);
+		if ($value !== 'none') {
+			if (count($marks) >= 200) {
+				array_shift($marks);	// keep the list small, the oldest mark goes
+			}
+			$marks[$key] = array('c' => $value, 'm' => $mainmenu);
+		}
+		$tab = array('FRESHUI_MENUMARKS' => (empty($marks) ? '' : json_encode($marks)));
+		$result['ok'] = (dol_set_user_param($db, $conf, $user, $tab) >= 0);
+		$result['mark'] = $value;
+	}
+}
+
 if ($isFetch) {
 	top_httphead('application/json');
 	print json_encode($result);

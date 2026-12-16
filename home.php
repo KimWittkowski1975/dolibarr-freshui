@@ -71,6 +71,10 @@ $kpis = $today->kpis();
 $steps = $today->steps(8);
 $quick = $today->quickLinks();
 $recent = $today->recent(6);
+// Core widgets expect a global $form (e.g. box_scheduled_jobs::loadBox), index.php creates it the same way
+if (!isset($form) || !is_object($form)) {
+	$form = new Form($db);
+}
 $resultboxes = FormOther::getBoxesArea($user, '0');
 
 /*

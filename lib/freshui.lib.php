@@ -114,6 +114,12 @@ function freshuiInstallTheme($db)
 		return $langs->trans('FreshuiErrorCopy', $src);
 	}
 	file_put_contents($dir.'/.freshui', freshuiStubVersion());
+	// the web server serves images / css of the theme directly: files must be readable for it, whatever MAIN_UMASK is
+	// (e.g. 0660 on Plesk hosting gave 403 for the date picker icon)
+	foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST) as $f) {
+		@chmod($f->getPathname(), $f->isDir() ? 0755 : 0644);
+	}
+	@chmod($dir, 0755);
 	dol_syslog('freshui: theme stub installed in '.$dir, LOG_INFO);
 
 	return '';
@@ -276,6 +282,75 @@ function freshuiCurrentLook()
 {
 	$look = getDolUserString('FRESHUI_LOOK', getDolGlobalString('FRESHUI_LOOK', 'standard'));
 	return array_key_exists($look, freshuiLooks()) ? $look : 'standard';
+}
+
+/**
+ * Colours a user can mark a menu entry with (code => CSS colour)
+ *
+ * @return array<string,string>
+ */
+function freshuiMarkColors()
+{
+	return array(
+		'red' => '#e5484d',
+		'orange' => '#f76b15',
+		'yellow' => '#e2b300',
+		'green' => '#30a46c',
+		'blue' => '#0090ff',
+		'purple' => '#8e4ec6',
+	);
+}
+
+/**
+ * CSS colour of a mark: a preset code (see freshuiMarkColors) or an own colour of the user as #rrggbb
+ *
+ * @param  string $color Colour code or #rrggbb
+ * @return string        CSS colour, '' when invalid
+ */
+function freshuiMarkCss($color)
+{
+	$colors = freshuiMarkColors();
+	if (isset($colors[$color])) {
+		return $colors[$color];
+	}
+	return preg_match('/^#[0-9a-f]{6}$/', $color) ? $color : '';
+}
+
+/**
+ * Stable key of a menu URL: path plus query without the navigation parameters mainmenu/leftmenu/idmenu
+ *
+ * @param  string $url Menu URL (absolute path, may contain &amp;)
+ * @return string      12 hex characters
+ */
+function freshuiMenuMarkKey($url)
+{
+	$url = html_entity_decode((string) $url, ENT_QUOTES);
+	$path = (string) parse_url($url, PHP_URL_PATH);
+	$query = array();
+	parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+	unset($query['mainmenu'], $query['leftmenu'], $query['idmenu']);
+	ksort($query);
+	return substr(md5($path.'?'.http_build_query($query)), 0, 12);
+}
+
+/**
+ * Marked menu entries of the current user (user param FRESHUI_MENUMARKS, JSON)
+ *
+ * @return array<string,array{c:string,m:string}> key => colour code and main menu
+ */
+function freshuiMenuMarks()
+{
+	$data = json_decode(getDolUserString('FRESHUI_MENUMARKS'), true);
+	if (!is_array($data)) {
+		return array();
+	}
+	$marks = array();
+	foreach ($data as $key => $mark) {
+		if (preg_match('/^[a-f0-9]{12}$/', (string) $key) && is_array($mark) && freshuiMarkCss((string) ($mark['c'] ?? '')) !== '') {
+			$marks[$key] = array('c' => (string) $mark['c'], 'm' => (string) ($mark['m'] ?? ''));
+		}
+	}
+	return $marks;
 }
 
 /**

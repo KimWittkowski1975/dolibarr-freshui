@@ -1,5 +1,53 @@
 # Changelog
 
+## [0.3.10] - 2026-12-16
+
+### Added
+- Own colour for menu marks: below the six preset colours the pin panel offers "Own colour…" (colour picker,
+  live preview, saved when the picker closes). Stored as `#rrggbb` per mark; existing marks keep working.
+
+## [0.3.9] - 2026-12-16
+
+### Added
+- Colour marks in the sidebar: the pin button in the top bar marks the menu entry of the current page with one of six
+  colours (a second click on the same colour or "Remove mark" takes it away). Marked entries get a coloured bar and
+  background; closed main areas show a small dot per colour so marked pages in other areas are easy to find.
+  Stored per user (user param `FRESHUI_MENUMARKS`). CSS and script are printed inline so the feature works right
+  after an update without waiting for browser caches.
+
+## [0.3.8] - 2026-12-06
+
+### Fixed
+- Sidebar content was 20px wider than the sidebar (eldy floats `div.vmenu` and forces `padding-right: 10px`), so
+  with a classic scrollbar (Windows) the scrollbar covered the right edge of the entity select and the search field.
+
+## [0.3.7] - 2026-12-06
+
+### Fixed
+- Entity switcher in the sidebar did nothing after an update from 0.3.5: browsers kept the old freshui.js (Dolibarr
+  loads module js without a version in the URL). The switcher's script is now printed inline with the sidebar.
+
+## [0.3.6] - 2026-12-06
+
+### Added
+- Entity switcher in the sidebar (module multicompany): a select directly below the company name; choosing an
+  entity switches at once and reloads the current page - no globe dialog, no OK button. Same visibility and entity
+  list as multicompany's globe (transverse mode or admin), the switch uses multicompany's own ajax endpoint.
+  Hidden when there is only one entity; can be turned off with the constant `FRESHUI_HIDE_ENTITY_SWITCH`.
+
+## [0.3.5] - 2026-12-02
+
+### Fixed
+- Start page "Heute": HTTP 500 when the core widget "Scheduled jobs" is active (box_scheduled_jobs expects a
+  global `$form`, which core index.php creates before loading the widgets; home.php now does the same).
+
+## [0.3.4] - 2026-11-28
+
+### Fixed
+- Theme copy readable for the web server: files 0644 / folders 0755 regardless of MAIN_UMASK. With a umask of 0660
+  (Plesk hosting) the copied images answered 403 (e.g. the date picker icon showed as broken image).
+- Spanish translation (es_ES).
+
 ## [0.3.3] - 2026-11-26
 
 ### Added
