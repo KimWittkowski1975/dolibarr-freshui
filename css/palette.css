@@ -1,0 +1,31 @@
+/* Copyright (C) 2026 Kim Wittkowski <kim@wittkowski-it.de>
+ * License: GPL-3.0-or-later
+ *
+ * freshui: groups and records in the Ctrl+K search. The basic palette styles are in theme/fresh.css.php.
+ */
+.fresh-pal .fresh-pal-head {
+	padding: 12px 12px 4px;
+	color: var(--f-text-3);
+	font-size: 12px;
+	font-weight: 600;
+}
+.fresh-pal .fresh-pal-title {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.fresh-pal .fresh-pal-record a {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 2px;
+}
+.fresh-pal .fresh-pal-record .fresh-pal-group {
+	white-space: normal;
+}
+.fresh-pal .is-off .fresh-pal-title {
+	color: var(--f-text-3);
+	text-decoration: line-through;
+}
+.fresh-pal .fresh-pal-more a {
+	color: var(--f-accent) !important;
+	font-size: 13px;
+}

@@ -135,8 +135,11 @@ class MenuManager
 	 */
 	public function guessMainMenu()
 	{
-		$script = preg_replace('/^'.preg_quote(DOL_URL_ROOT, '/').'/', '', (string) ($_SERVER['PHP_SELF'] ?? ''));
-		if ($script === '' || $script === '/index.php') {
+		// SCRIPT_NAME, not PHP_SELF: PHP_SELF also contains the text a client appends (/page.php/any text).
+		// Only plain script paths may reach the SQL below: the PostgreSQL driver rewrites MySQL syntax in the
+		// whole query, also inside quoted values, so escape() alone does not protect there.
+		$script = preg_replace('/^'.preg_quote(DOL_URL_ROOT, '/').'/', '', (string) ($_SERVER['SCRIPT_NAME'] ?? ''));
+		if (!preg_match('/^\/[a-z0-9_.\/\-]+\.php$/iD', $script) || $script === '/index.php') {
 			return '';
 		}
 		$script = preg_replace('/^\/custom\//', '/', $script);
@@ -276,9 +279,11 @@ class MenuManager
 		$prefs = dol_buildpath('/freshui/ajax/prefs.php', 1);
 		$back = urlencode($_SERVER['REQUEST_URI'] ?? '');
 
-		print '<div class="fresh-topbar" data-menu-url="'.dol_escape_htmltag(dol_buildpath('/freshui/ajax/menu.php', 1)).'" data-placeholder="'.dol_escape_htmltag($langs->trans('FreshuiCmdkPlaceholder')).'" data-empty="'.dol_escape_htmltag($langs->trans('FreshuiCmdkEmpty')).'">';
+		print '<div class="fresh-topbar" data-menu-url="'.dol_escape_htmltag(dol_buildpath('/freshui/ajax/menu.php', 1)).'" data-placeholder="'.dol_escape_htmltag($langs->trans('FreshuiCmdkPlaceholder')).'" data-empty="'.dol_escape_htmltag($langs->trans('FreshuiCmdkEmpty')).'"';
+		print ' data-search-url="'.dol_escape_htmltag(dol_buildpath('/freshui/ajax/search.php', 1)).'" data-menu-label="'.dol_escape_htmltag($langs->trans('FreshuiMenu')).'"';
+		print ' data-searching="'.dol_escape_htmltag($langs->trans('FreshuiCmdkSearching')).'" data-more="'.dol_escape_htmltag($langs->trans('FreshuiCmdkMore')).'" data-error="'.dol_escape_htmltag($langs->trans('FreshuiCmdkError')).'">';
 		print '<button type="button" class="fresh-burger" aria-label="'.dol_escape_htmltag($langs->trans('FreshuiMenu')).'" aria-controls="id-left" aria-expanded="false"><span class="fas fa-bars"></span></button>';
-		print '<button type="button" class="fresh-cmdk" data-freshui-cmdk="1" title="'.dol_escape_htmltag($langs->trans('FreshuiCmdkHint')).'">';
+		print '<button type="button" class="fresh-cmdk" data-freshui-search="1" title="'.dol_escape_htmltag($langs->trans('FreshuiCmdkHint')).'">';
 		print '<span class="fas fa-search"></span><span class="fresh-cmdk-label">'.$langs->trans('FreshuiCmdkLabel').'</span><kbd>Ctrl K</kbd></button>';
 		print '<span class="fresh-topbar-spacer"></span>';
 		if (!empty($user->id)) {

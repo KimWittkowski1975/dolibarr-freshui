@@ -34,7 +34,7 @@ class ActionsFreshui
 	}
 
 	/**
-	 * In <head>: set the colour mode before the page is painted (no flash) and preload the font.
+	 * In <head>: set the colour mode before the page is painted (no flash), preload the font and load the Ctrl+K search.
 	 * Only for the theme fresh.
 	 *
 	 * @param  array<string, mixed> $parameters Hook parameters
@@ -45,7 +45,7 @@ class ActionsFreshui
 	 */
 	public function addHtmlHeader($parameters, &$object, &$action, $hookmanager)
 	{
-		global $conf;
+		global $conf, $user;
 
 		if (!isset($conf->theme) || $conf->theme !== 'fresh') {
 			return 0;
@@ -60,6 +60,13 @@ class ActionsFreshui
 		$out .= 'document.documentElement.setAttribute("data-fresh-look", "'.dol_escape_js($look).'");</script>'."\n";
 		if (getDolGlobalString('FRESHUI_FONT', 'inter') === 'inter') {
 			$out .= '<link rel="preload" href="'.dol_buildpath('/freshui/css/fonts/inter-latin-wght.woff2', 1).'" as="font" type="font/woff2" crossorigin>'."\n";
+		}
+		if (!empty($user->id)) {
+			// the search is loaded with the file time in the URL: browsers must not mix old and new files after an update
+			foreach (array('css/palette.css', 'js/palette.js') as $file) {
+				$url = dol_escape_htmltag(dol_buildpath('/freshui/'.$file, 1).'?v='.((int) @filemtime(dol_buildpath('/freshui/'.$file, 0))));
+				$out .= substr($file, 0, 3) === 'css' ? '<link rel="stylesheet" href="'.$url.'">'."\n" : '<script nonce="'.getNonce().'" src="'.$url.'" defer></script>'."\n";
+			}
 		}
 		$this->resprints = $out;
 

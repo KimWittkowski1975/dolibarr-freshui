@@ -43,10 +43,10 @@ class modFreshui extends DolibarrModules
 		$this->module_position = '90';
 		$this->name = preg_replace('/^mod/i', '', get_class($this));
 		$this->description = "Fresh UI: a modern look for Dolibarr - theme \"fresh\", sidebar navigation, new login page, light/dark mode and mobile layout";
-		$this->descriptionlong = "Installs the theme \"fresh\" (built on top of the installed eldy theme and driven by design tokens), a sidebar menu manager with Ctrl+K menu search and a modern login page. Logo, accent colour, login image and claim are set on the setup page. Every user can switch back to the classic look from the user menu. No core files are modified: on activation the theme stub is copied to htdocs/theme/fresh and removed again on deactivation.";
+		$this->descriptionlong = "Installs the theme \"fresh\" (built on top of the installed eldy theme and driven by design tokens), a sidebar menu manager with a Ctrl+K search for menu entries, customers, products and documents and a modern login page. Logo, accent colour, login image and claim are set on the setup page. Every user can switch back to the classic look from the user menu. No core files are modified: on activation the theme stub is copied to htdocs/theme/fresh and removed again on deactivation.";
 		$this->editor_name = 'Kim Wittkowski';
 		$this->editor_url = 'kim@wittkowski-it.de';
-		$this->version = '0.3.10';
+		$this->version = '0.4.1';
 		$this->const_name = 'MAIN_MODULE_'.strtoupper($this->name);
 		$this->picto = 'fa-paint-brush';
 

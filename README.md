@@ -1,6 +1,6 @@
 # Fresh UI for Dolibarr
 
-A modern look for Dolibarr ERP/CRM 24: the theme **fresh**, a sidebar navigation with a Ctrl+K menu search,
+A modern look for Dolibarr ERP/CRM 24: the theme **fresh**, a sidebar navigation with a Ctrl+K search for menu entries and records,
 a new login page, light and dark mode and a mobile layout. It changes the structure of the screen, not only the colours.
 
 ![Dolibarr eldy (left) and Fresh UI (right), same invoice list](docs/screenshots/compare.png)
@@ -19,7 +19,8 @@ a new login page, light and dark mode and a mobile layout. It changes the struct
   status colours). eldy updates keep working because fresh loads eldy first and only adds its own layer.
 - **Sidebar navigation**: all main areas with full names, the area of the current page unfolded. The area follows the
   page you are on, not the last one you visited.
-- **Ctrl+K menu search**: type a few letters and jump to any menu entry the user is allowed to open.
+- **Ctrl+K search**: type a few letters and jump to any menu entry, customer, product or document the user is allowed to
+  open. Works with barcode scanners.
 - **Appearance menu** in the top bar, per user: light, dark or automatic colour mode, the look, and the switch to the
   classic Dolibarr view (and back).
 - **Looks**: colour worlds on top of the tokens — *Standard* (cool grey), *Graphit* (dark sidebar), *Warm* (sand tones),
@@ -69,7 +70,7 @@ Copyright (C) 2026 Kim Wittkowski — kim@wittkowski-it.de
 
 ## Deutsch
 
-**Fresh UI** gibt Dolibarr 24 ein modernes Aussehen: Theme „fresh“, Navigation als Seitenleiste mit Menüsuche (Strg+K),
+**Fresh UI** gibt Dolibarr 24 ein modernes Aussehen: Theme „fresh“, Navigation als Seitenleiste mit Suche (Strg+K) nach Menüpunkten, Kunden, Artikeln und Belegen,
 neue Anmeldeseite, Hell-/Dunkelmodus, Looks (Standard, Graphit, Warm), Handy-Ansicht und die Startseite „Heute“
 mit Kennzahlen, nächsten Schritten, Schnellanlage und den gewohnten Widgets.
 

@@ -41,6 +41,9 @@ class FreshuiToday
 	/** @var int Start of tomorrow (user time zone) */
 	public $tomorrowStart;
 
+	/** @var string|null Ids of the projects the user may see, comma separated (loaded on first use) */
+	private $projectIds = null;
+
 	/**
 	 * Constructor
 	 *
@@ -72,6 +75,42 @@ class FreshuiToday
 			return " AND EXISTS (SELECT 1 FROM ".$this->db->prefix()."societe_commerciaux as sc WHERE sc.fk_soc = ".$alias.".fk_soc AND sc.fk_user = ".((int) $this->user->id).")";
 		}
 		return '';
+	}
+
+	/**
+	 * SQL restriction for agenda events, same rule as the core agenda: internal users restricted to their own
+	 * customers also see events without a customer, external users only events of their company
+	 *
+	 * @param  string $alias Table alias of actioncomm
+	 * @return string
+	 */
+	private function eventSocFilter($alias)
+	{
+		$filter = $this->socFilter($alias);
+		if ($filter === '' || !empty($this->user->socid)) {
+			return $filter;
+		}
+		return " AND (".$alias.".fk_soc IS NULL OR ".$alias.".fk_soc = 0 OR ".substr($filter, strlen(' AND ')).")";
+	}
+
+	/**
+	 * SQL restriction to the projects the user may see (empty when he sees all), same rule as the core task list.
+	 * Being assigned to a task does not give access to a private project.
+	 *
+	 * @param  string $field Column with the project id
+	 * @return string
+	 */
+	private function projectFilter($field)
+	{
+		if ($this->user->hasRight('projet', 'all', 'lire')) {
+			return '';
+		}
+		if ($this->projectIds === null) {
+			require_once DOL_DOCUMENT_ROOT.'/projet/class/project.class.php';
+			$project = new Project($this->db);
+			$this->projectIds = (string) $project->getProjectsAuthorizedForUser($this->user, 0, 1, 0);
+		}
+		return " AND ".$field." IN (".$this->db->sanitize($this->projectIds).")";
 	}
 
 	/**
@@ -157,7 +196,7 @@ class FreshuiToday
 	}
 
 	/**
-	 * FROM/WHERE part for open tasks of open projects assigned to the current user
+	 * FROM/WHERE part for open tasks assigned to the current user in open projects he may see
 	 *
 	 * @return string
 	 */
@@ -168,7 +207,8 @@ class FreshuiToday
 			." INNER JOIN ".$p."projet as pj ON pj.rowid = t.fk_projet"
 			." INNER JOIN ".$p."element_contact as ec ON ec.element_id = t.rowid AND ec.fk_socpeople = ".((int) $this->user->id)
 			." INNER JOIN ".$p."c_type_contact as tc ON tc.rowid = ec.fk_c_type_contact AND tc.element = 'project_task' AND tc.source = 'internal'"
-			." WHERE pj.entity IN (".getEntity('project').") AND pj.fk_statut = 1 AND (t.progress IS NULL OR t.progress < 100)";
+			." WHERE pj.entity IN (".getEntity('project').") AND pj.fk_statut = 1 AND (t.progress IS NULL OR t.progress < 100)"
+			.$this->projectFilter('pj.rowid');
 	}
 
 	/**
@@ -195,6 +235,7 @@ class FreshuiToday
 				." LEFT JOIN ".$p."c_actioncomm as ca ON ca.id = a.fk_action"
 				." WHERE a.entity IN (".getEntity('agenda').")"
 				." AND (a.fk_user_action = ".$uid." OR EXISTS (SELECT 1 FROM ".$p."actioncomm_resources as ar WHERE ar.fk_actioncomm = a.id AND ar.element_type = 'user' AND ar.fk_element = ".$uid."))"
+				.$this->eventSocFilter('a')
 				." AND (ca.type IS NULL OR ca.type <> 'systemauto') AND a.code NOT LIKE 'AC_OTH_AUTO%' AND a.percent <> 100"
 				." AND ((a.percent BETWEEN 0 AND 99 AND a.datep < '".$this->db->idate($this->todayStart)."') OR (a.datep >= '".$this->db->idate($this->todayStart)."' AND a.datep < '".$soon."'))"
 				." ORDER BY a.datep LIMIT 20";

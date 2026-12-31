@@ -1,5 +1,33 @@
 # Changelog
 
+## [0.4.1] - 2026-12-31
+
+### Security
+- PostgreSQL only: SQL injection in the menu manager. The page path including text appended by the client was used in a
+  query. Only the plain script path is used now. MySQL and MariaDB are not affected. All earlier versions are affected,
+  please update if you use PostgreSQL.
+- PostgreSQL only: the Ctrl+K search (new in 0.4.0) no longer passes texts to the database that the PostgreSQL driver of
+  Dolibarr would rewrite as SQL statements.
+- Start page "Heute": own agenda events respect the restriction to own customers and external users only see events of
+  their company. Events without a customer stay visible for internal users.
+- Start page "Heute": tasks (list and key figure) are only shown if the user may see the project.
+
+## [0.4.0] - 2026-12-28
+
+### Added
+- The Ctrl+K search also finds records: customers, prospects and suppliers (name, code, e-mail, phone, town), products and
+  services (reference, label, barcode, supplier reference) and documents (proposals, orders, shipments, invoices, supplier
+  proposals, supplier orders, supplier invoices) by their reference or the reference of the partner. Shipments are also
+  found by tracking number. With several words documents are found by company name, too ("miller 2612").
+- Up to five hits per group, exact hits first, "Show all hits" opens the Dolibarr list with the same text.
+- Text and Enter from a barcode scanner open the record directly if the hit is unambiguous.
+- Every query respects module, rights, entity, the restriction to own customers and external users.
+
+### Changed
+- The search has its own files `js/palette.js` and `css/palette.css`, loaded with the file time in the URL, so an update
+  works at once without clearing the browser cache.
+- With two or more characters the six best menu entries are shown above the records.
+
 ## [0.3.10] - 2026-12-16
 
 ### Added
